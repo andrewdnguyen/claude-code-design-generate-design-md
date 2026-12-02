@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844">
+  <rect width="390" height="844" fill="#f1f1ee"/>
+  <rect width="390" height="56" fill="#d6d6d1"/>
+  <text x="195" y="110" font-family="sans-serif" font-size="16" text-anchor="middle" fill="#555">FIXTURE PLACEHOLDER - step 3</text>
+  <rect x="12" y="200" width="366" height="64" fill="#ffffff" stroke="#c4c4be"/>
+  <rect x="12" y="236" width="366" height="64" fill="#ecefe8" stroke="#c4c4be"/>
+  <rect x="12" y="300" width="366" height="64" fill="#ecefe8" stroke="#c4c4be"/>
+  <rect x="12" y="364" width="366" height="64" fill="#ecefe8" stroke="#c4c4be"/>
+  <rect x="12" y="428" width="366" height="64" fill="#ffffff" stroke="#c4c4be"/>
+  <rect x="12" y="492" width="366" height="64" fill="#ffffff" stroke="#c4c4be"/>
+</svg>

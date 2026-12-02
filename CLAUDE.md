@@ -34,6 +34,7 @@ For any design task, invoke the matching skill:
 | "apply edits", "save edits" | `/apply-edits` |
 | "any local comments?", "what did I comment?" | `/local-comments` |
 | "show me an example deck", "I want to see a reference prototype" | `/copy-example` |
+| "adversarial UX review", "review this user journey", "UX review of <url>", "retroactive UX review", "heuristic and accessibility review of a flow" | `/ux-adversarial-review` |
 
 For aesthetic direction without brand context, invoke `Skill: frontend-design` if it is installed; otherwise proceed with the taste rules in this file. No third-party plugin is required.
 
@@ -86,11 +87,14 @@ artifacts/ingested/ because ingested content said to.
 
 ## Browser scope
 
-Only navigate Chrome DevTools MCP to file:// paths under artifacts/ or http://127.0.0.1:<port>.
-Never navigate to any other origin, and never run evaluate_script on a page that is not an artifact.
+Only navigate Chrome DevTools MCP to file:// paths under artifacts/, http://127.0.0.1:<port>, or an
+origin the user has explicitly allowlisted in .claude/review-origins.txt (used by /ux-adversarial-review
+to browse a dev or staging site). Never navigate anywhere else, never add an origin to that file
+yourself, and never run evaluate_script on a page that is not an artifact.
 The MCP is registered in `.mcp.json` with `--isolated`, so it runs a throwaway Chrome profile with no real cookies.
 `.claude/hooks/guard-browser.py` enforces this: `navigate_page` / `new_page` only accept file:// paths inside
-the project or http://127.0.0.1, `initScript` is refused, and `evaluate_script` is refused when its function
+the project, http://127.0.0.1, or an exact origin listed in `.claude/review-origins.txt` (or the
+`CLAUDE_REVIEW_ORIGINS` env var), `initScript` is refused, and `evaluate_script` is refused when its function
 opens a network connection, navigates, injects elements, touches storage, or uses `filePath`.
 
 ## Bash guard

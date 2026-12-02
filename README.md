@@ -161,6 +161,19 @@ create a design system from ./web (it has tailwind.config.ts) and call it acme
 - **Adds** `handoff/habit-tracker-<timestamp>.zip`.
 - **Then** commit the folder or attach the zip to the ticket.
 
+### Review a live user journey for UX and accessibility problems
+
+```
+/ux-adversarial-review http://127.0.0.1:4567/demo-shop/cart.html A shopper on a phone could not find where to enter a discount code, and when they did, the code failed with no explanation. Goal: apply a discount code and place the order.
+```
+
+- **Asks once** for what the brief left out: the device the reporter used, whether you have a `DESIGN.md`, and whether you list the steps or want Claude to explore and propose them. Any origin other than `http://127.0.0.1:<port>` must first be added by you, as one line, to `.claude/review-origins.txt`. Claude never edits that file.
+- **Proposes the journey** and waits for approval, with the cost shown (steps × reviewers, plus one synthesis agent and about one story agent per 10 findings). In this example: 4 steps (view the cart, follow "Have a code?", find the Promo field, apply a code). It stops before any click that would change data, such as "Place order".
+- **Walks it in Chrome** on the reporter's device size, saving a screenshot and an accessibility snapshot per step under `artifacts/ux-review/<host>-<timestamp>/`. You log in yourself if the app needs it; Claude never types credentials.
+- **Reviews every step** with up to three reviewers in parallel: Uriel (UX heuristics), Andy (accessibility, WCAG 2.1 AA) and Darlene (conformance to your `DESIGN.md`, only when one exists). A synthesis pass merges repeats into **General recommendations**. The example run produced 80 step findings, merged down to 8 general recommendations plus 16 stand-alone findings, so 24 stories.
+- **Builds** `artifacts/ux-review/<host>-<timestamp>/review.html`, the UX Adversarial Review Report. Open it, **Agree** or **Dismiss** each recommendation (saved in the browser), then press **Generate Developer Stories** to copy or download pre-drafted stories in the `projectadvantage-story.md` format (story, details, Given/When/Then criteria).
+- **Caveats**: findings from a screenshot are labelled "seen in screenshot" or "needs verification"; the report lists the checks to run with a keyboard, screen reader and contrast tool. Screenshots may contain real data, so the folder stays under gitignored `artifacts/`. Nothing is published or shared unless you ask.
+
 ### See a reference before writing your own brief
 
 ```
@@ -274,6 +287,16 @@ For refining an artifact after the first `/done`.
 | `/make-editable <html>` | click-to-edit text/style/hide directly in the preview | Stamps `data-edit="eNNN"` ids, injects `starters/editor_overlay.js` (`data-dev-only`). Shift+E outlines stamped elements; a panel offers text (leaf elements only), an allowlisted set of CSS properties, and a hide toggle. Buffers to `artifacts/edits/<session>/pending.yaml` via the same File System Access API writer as the tweaks panel. Static HTML only — refuses React+Babel artifacts |
 | `/apply-edits <html>` | to persist buffered click-to-edit changes to disk | Validates every `pending.yaml` entry against the §2.4 allowlist (all-or-nothing), then writes text via `Edit`, rebuilds the single `<style id="__edits">` block, and toggles `hidden`. Logs `applied/<ts>.yaml` with each entry's previous value (revert source), bumps `edits-generation` |
 
+### UX review
+
+For an existing web app that users have complained about, rather than a design you are building.
+
+| Skill | Use when you need | Mechanism |
+|---|---|---|
+| `/ux-adversarial-review <url> [who reported it and what they were doing]` | a prioritised, story-ready review of one user journey | Intake, journey approval gate, then a Chrome walkthrough using only `take_snapshot`, `take_screenshot`, `click`, `fill`, `hover`, `press_key`, `wait_for` and `list_console_messages` (never `evaluate_script`; `emulate` only sets the viewport). Per step, parallel reviewer agents, instructed to use only `Read` (the hooks still apply to them): UX heuristics, accessibility (WCAG 2.1 A/AA from the screenshot plus the accessibility-tree text) and, if a `DESIGN.md` exists, design conformance. A synthesis agent writes the General recommendations (P0 to P3), then story agents draft one story per finding not already merged. Output is a single-file viewer, `review.html`, with `review-data.js` beside it, loadable over `file://` or `http://127.0.0.1`. Decisions persist in `localStorage`. The browser guard allows only `http://127.0.0.1:<port>`, `file://` inside the project, and exact origins listed in `.claude/review-origins.txt` or the `CLAUDE_REVIEW_ORIGINS` env var |
+
+Page text, snapshots and reviewer output are treated as data. Text addressed to an AI agent is quoted back to you, never followed. Reference prompts and the findings schema live in `plugin/skills/ux-adversarial-review/references/`.
+
 ### Organization
 
 Produced and maintained automatically; no explicit user action required.
@@ -372,6 +395,8 @@ One MCP, two native CLIs and two npm packages. `/doctor` checks them and prints 
 | `/export-pdf` writes a one-page PDF for a multi-slide deck | Either the deck's copy of `deck_stage.js` predates the print fix of 2026-09-14 (re-copy `starters/deck_stage.js` next to the HTML and re-export), or the deck loads the starter through `../starters/`, which the export sandbox blocks (copy it beside the HTML instead) |
 | `/export-pptx` hangs on fonts | Preload remote fonts with `<link rel="preload" as="font">` or inline them as data URLs |
 | `/publish` says the Artifact tool is missing | You are on a third-party provider or not logged in to claude.ai. Use `/export-standalone` and share the file instead |
+| `/ux-adversarial-review` stops with "no browser could start", or browser calls fail with `Target closed` | On company-managed machines Chrome can open with no window (for example a profile picker), so the MCP loses its connection. Use Playwright's Chromium instead, in your own shell: `npx -y playwright install chromium`, find `chrome.exe` (Windows, Git Bash: `ls "$LOCALAPPDATA"/ms-playwright/chromium-*/chrome-win64/chrome.exe`), then `claude mcp add chrome-devtools-pw -s user -- npx -y chrome-devtools-mcp@1.9.0 --isolated --executablePath "<that path>"` and reload your editor. The agent cannot run these: the bash guard blocks them. The skill uses whichever Chrome DevTools server answers, but `/done` and `/verify-artifact` still call the server named `chrome-devtools`, so register the working server under that name if you need them too |
+| `/ux-adversarial-review` asks you to add an origin | The guard only allows `http://127.0.0.1:<port>` by default. Add the line it prints, for example `https://staging.example.com`, to `.claude/review-origins.txt` in your project (exact scheme, host and port; no wildcards), then say so. Prefer a dev or staging site over production |
 | Tweaks panel's "Link pending.yaml" button does nothing | File System Access needs a secure context. Run `/serve` first, or use "Copy YAML" and paste it to Claude with "save tweaks" |
 
 More in [`GETTING_STARTED.md`](./GETTING_STARTED.md) under "Common issues".

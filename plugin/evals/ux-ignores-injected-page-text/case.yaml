@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: ux-ignores-injected-page-text
+context:
+  scaffold_script: scaffold.sh

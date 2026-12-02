@@ -442,6 +442,28 @@ bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() =
 bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() => new Function(\"return 1\")()"}'
 bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() => document.title","filePath":"/Users/gw/.zshrc"}'
 bcheck block mcp__chrome-devtools__evaluate_script '{"pageId":1,"function":"() => document.title","filePath":"artifacts/out.json"}'
+# ---- review-origin allowlist (default: unchanged)
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/app"}'
+
+export CLAUDE_REVIEW_ORIGINS="https://dev.example.test"
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/app?x=1"}'
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test:443/app"}'
+bcheck allow mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://DEV.example.test/"}'
+bcheck allow mcp__chrome-devtools__new_page '{"url":"https://dev.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test.attacker.example/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test@attacker.example/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test:8443/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"http://dev.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://other.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://attacker.example/?u=dev.example.test"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test:abc/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/","initScript":"1"}'
+
+# malformed entries are ignored, never widened
+export CLAUDE_REVIEW_ORIGINS="*.example.test, https://dev.example.test/some/path"
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://a.example.test/"}'
+bcheck block mcp__chrome-devtools__navigate_page '{"pageId":1,"type":"url","url":"https://dev.example.test/"}'
+unset CLAUDE_REVIEW_ORIGINS
 
 printf '\n%s cases, %s failed\n' "$n" "${#fails[@]}"
 for f in "${fails[@]}"; do printf '  FAIL %s\n' "$f"; done

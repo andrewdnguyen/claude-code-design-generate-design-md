@@ -4,6 +4,12 @@
 Enforces the CLAUDE.md "Browser scope" rule mechanically:
   - navigate_page / new_page may only load file:// pages inside this project
     or http://127.0.0.1:<port>/... (the /serve server).
+    - ...or an http(s) origin the user has explicitly allowlisted, either one
+per line in <project>/.claude/review-origins.txt or via the
+CLAUDE_REVIEW_ORIGINS env var (comma/space separated). Exact
+scheme + host + port match only; no wildcards, paths or userinfo.
+With neither set, behaviour is unchanged.
+
   - navigate_page may not inject an initScript.
   - evaluate_script may not save its output to a file (filePath) and its
     function may not open network connections, navigate, or inject elements.
@@ -18,7 +24,10 @@ window["fe"+"tch"], eval(atob(...)), .click()), but JavaScript has unbounded
 ways to spell a call, so a determined prompt injection can get past it.
 Treat evaluate_script as unfiltered when deciding what a page may contain:
 the pages it runs on must themselves be trusted, i.e. artifacts this repo
-generated, not arbitrary captured sites.
+generated, not arbitrary captured sites. The hook cannot see which page is loaded, so evaluate_script is NOT blocked
+specially on allowlisted origins. The review skill keeps evaluate_script out
+of its allowed-tools instead.
+
 
 Fails closed: any parse error or missing CLAUDE_PROJECT_DIR blocks the call.
 """
@@ -64,6 +73,42 @@ def project_dir():
         deny("CLAUDE_PROJECT_DIR is not set; refusing to navigate")
     return os.path.realpath(p)
 
+def _origin(url):
+    """(scheme, host, port) for a plain http(s) URL, else None."""
+    try:
+        p = urlsplit(url.strip())
+        host = p.hostname
+        port = p.port or {"http": 80, "https": 443}.get(p.scheme)
+    except ValueError:  # bad port, bad IPv6 literal
+        return None
+    if p.scheme not in ("http", "https") or not host or p.username or p.password:
+        return None
+    return (p.scheme, host.lower(), port)
+
+
+def allowed_origins():
+    """Origins the user opted into. Malformed entries are ignored, never widened."""
+    raw = re.split(r"[,\s]+", os.environ.get("CLAUDE_REVIEW_ORIGINS", ""))
+    path = os.path.join(project_dir(), ".claude", "review-origins.txt")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            raw += fh.read().splitlines()
+    except OSError:
+        pass
+    out = set()
+    for entry in raw:
+        entry = entry.split("#", 1)[0].strip()
+        if not entry or "*" in entry:
+            continue
+        p = urlsplit(entry)
+        if p.path not in ("", "/") or p.query or p.fragment:
+            continue  # origins only, no paths
+        o = _origin(entry)
+        if o:
+            out.add(o)
+    return out
+
+
 
 def check_url(url):
     if not isinstance(url, str) or not url:
@@ -83,7 +128,12 @@ def check_url(url):
         return
     if parts.scheme == "http" and parts.hostname == "127.0.0.1":
         return
-    deny("only file://<project>/... and http://127.0.0.1:<port>/... may be opened (got %s)" % url)
+    o = _origin(url)
+    if o and o in allowed_origins():
+        return
+    deny("only file://<project>/..., http://127.0.0.1:<port>/... or an origin listed in "
+         ".claude/review-origins.txt / CLAUDE_REVIEW_ORIGINS may be opened (got %s)" % url)
+
 
 
 def main():
