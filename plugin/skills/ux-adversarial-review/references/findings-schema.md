@@ -147,7 +147,7 @@ Format and rules are in `story-template.md`. One story per finding. Priority map
 }
 ```
 
-Delivery: the orchestrator writes this object to `review-data.js` as `window.UX_REVIEW_DATA = { ... };` next to a copy of `starters/review_viewer.html` (saved as `review.html`) and the screenshots. A classic script loads under `file://` and `http://127.0.0.1` alike, so no server is required. In `review.json`, every finding (per-step and general) carries its assigned `id`, and `meta.sessionId` is optional (the viewer derives one from `startUrl`, `createdAt` and `goal` if absent; it keys saved decisions in `localStorage`). `step.screenshotData` (a `data:` URL) optionally overrides `step.screenshot`. The viewer treats all strings as text, never HTML.
+Delivery: the orchestrator writes this object to `review-data.js` as `window.UX_REVIEW_DATA = { ... };` next to a copy of `"${CLAUDE_PLUGIN_ROOT}"/starters/review_viewer.html` (saved as `review.html`) and the screenshots. A classic script loads under `file://` and `http://127.0.0.1` alike, so no server is required. In `review.json`, every finding (per-step and general) carries its assigned `id`, and `meta.sessionId` is optional (the viewer derives one from `startUrl`, `createdAt` and `goal` if absent; it keys saved decisions in `localStorage`). `step.screenshotData` (a `data:` URL) optionally overrides `step.screenshot`. The viewer treats all strings as text, never HTML.
 
 The viewer stores the user's decisions separately (`localStorage` plus exported JSON) as:
 
